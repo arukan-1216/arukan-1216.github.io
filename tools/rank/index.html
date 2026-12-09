@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ランク上げ 必要魔導石個数シミュレーター</title>
+<style>
+:root{--bg1:#f6f8ff;--bg2:#f3fbff;--card:#ffffffcc;--border:#d9e2ff;--text:#0f172a;--muted:#475569;--primary:#2563eb;--primary2:#1d4ed8;--danger:#b00020;--ok:#0f766e;--shadow:0 10px 30px rgba(15,23,42,.08)}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;color:var(--text);background:radial-gradient(1200px 600px at 20% 10%,var(--bg2),transparent 60%),radial-gradient(1000px 600px at 80% 0%,var(--bg1),transparent 55%),linear-gradient(180deg,#f8fafc,#fff);min-height:100vh}
+.wrap{max-width:820px;margin:0 auto;padding:28px 18px 40px}
+.titlebar{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:14px}
+h1{font-size:22px;margin:0;letter-spacing:.2px}
+.badge{font-size:12px;color:#1e3a8a;background:#dbeafe;border:1px solid #bfdbfe;padding:6px 10px;border-radius:999px;white-space:nowrap;margin-top:2px}
+.card{background:var(--card);backdrop-filter:blur(8px);border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:6px}
+.field{padding:10px;border-radius:14px;background:#fff;border:1px solid #e7ecff;min-width:0}
+.full{grid-column:1/-1}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:8px}
+input,select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:12px;font-size:16px;outline:none;background:#fff;color:var(--text)}
+input:focus,select:focus{border-color:#93c5fd;box-shadow:0 0 0 4px rgba(59,130,246,.15)}
+input:disabled{background:#f1f5f9;color:#64748b}
+.row{margin-top:18px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+button{padding:12px 14px;border:0;border-radius:14px;font-size:15px;cursor:pointer;font-weight:650}
+.btn{flex:1 1 240px;background:linear-gradient(135deg,var(--primary),var(--primary2));color:#fff;box-shadow:0 10px 22px rgba(37,99,235,.22)}
+.btn:hover{filter:brightness(.98)}.btn:active{transform:translateY(1px)}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mode{background:#f1f5f9;color:var(--muted);border:1px solid #e2e8f0;font-size:14px}
+.mode[aria-pressed="true"]{background:#dbeafe;color:#1d4ed8;border-color:#93c5fd}
+.meta{flex:2 1 320px;font-size:12px;color:var(--muted);line-height:1.7;background:#f8fafc;border:1px solid #e2e8f0;padding:10px 12px;border-radius:14px}
+.warn{margin-top:10px;color:var(--danger);font-size:13px;font-weight:650}
+.result{margin-top:16px;padding:14px;border-radius:16px;background:linear-gradient(180deg,#ecfeff,#fff);border:1px solid #a5f3fc}
+.result h2{margin:0 0 10px;font-size:15px;color:var(--ok)}.result p{margin:8px 0}
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.metric{padding:12px;background:#fff;border:1px solid #a5f3fc;border-radius:12px;min-width:0}
+.metric span{display:block;color:var(--muted);font-size:12px}.metric b{display:block;color:#1d4ed8;font-size:clamp(20px,4vw,28px);overflow-wrap:anywhere;margin-top:4px}
+progress{width:100%;height:12px;accent-color:#2563eb}.hint{font-size:12px;color:var(--muted);line-height:1.7}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Courier New",monospace}
+[hidden]{display:none!important}
+@media(max-width:720px){.grid{grid-template-columns:1fr}.titlebar{flex-direction:column;align-items:flex-start}.badge{align-self:flex-start}.mode{padding:10px 6px}}
+</style>
+<!-- pq-unified --><link rel="stylesheet" href="../../assets/tool-shell.css"><link rel="canonical" href="https://arukan-1216.github.io/tools/rank/"><meta name="description" content="目標ランクまでに必要な魔導石、または所持魔導石で到達できるランクを計算。"><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3572442351605406" crossorigin="anonymous"></script></head>
+<body><div class="pq-shell"><div class="pq-links"><a class="pq-brand" href="../../index.html">ぷよクエ支援ツール</a><a href="../../tools/rank/index.html" aria-current="page">ランク上げ計算</a><a href="../../tools/boost/index.html">ブースト効率計算</a><a href="../../tools/charge/index.html">課金効率比較</a><a href="../../tools/support/index.html">応援デッキ参照</a><a href="../../tools/damage/index.html">ダメージ計算</a></div></div>
+<div class="wrap">
+  <div class="titlebar"><h1>ランク上げ 必要魔導石個数シミュレーター</h1><div class="badge">スタミナ上限: <b class="mono">999</b> 固定</div></div>
+  <div class="card">
+    <div class="modes" role="group" aria-label="計算方法">
+      <button type="button" class="mode" id="targetMode" aria-pressed="true">目標ランクから計算</button>
+      <button type="button" class="mode" id="budgetMode" aria-pressed="false">所持魔導石から計算</button>
+    </div>
+    <div class="grid">
+      <div class="field"><label for="nowRank">現在のランク</label><input id="nowRank" type="number" min="2500" max="5000" step="1" value="2500" /></div>
+      <div class="field" id="goalField"><label for="goalRank">目標のランク（5000以下）</label><input id="goalRank" type="number" min="2500" max="5000" step="1" value="2501" /></div>
+      <div class="field" id="budgetField" hidden><label for="ownedStones">現在所持している魔導石の個数</label><input id="ownedStones" type="number" min="0" step="1" value="0" /></div>
+      <div class="field"><label for="needExp">次のランクまでの必要経験値（残り）</label><input id="needExp" type="number" min="0" max="5233779" step="1" value="5233779" /></div>
+      <div class="field"><label for="nowStamina">現在のスタミナ</label><input id="nowStamina" type="number" min="0" max="999" step="1" value="500" /></div>
+      <div class="field full"><label for="whichQuest">周回するクエスト</label><select id="whichQuest"></select></div>
+    </div>
+    <div class="row"><button type="button" class="btn" id="calcBtn">必要な魔導石を計算する</button><div class="meta">仕様：ランク上限5000 / スタミナ上限999 / 石回復 +500 / ランクアップ回復 +500 / 必要経験値は毎ランク5,233,779固定</div></div>
+    <div class="warn" id="warn" role="alert"></div>
+    <div class="result" id="result" hidden aria-live="polite">
+      <h2>計算結果</h2>
+      <div class="summary"><div class="metric"><span>到達ランク</span><b id="rankOut"></b></div><div class="metric"><span>ランク上昇数</span><b id="rankUpOut"></b></div></div>
+      <p><span id="stoneLabel">必要な石の数：</span><b id="stoneOut"></b></p>
+      <p id="leftRow" hidden>残り魔導石：<b id="leftOut"></b></p>
+      <p>クエストクリア回数：<b id="questOut"></b></p>
+      <p>最終スタミナ：<b id="staminaOut"></b></p>
+      <p>次のランクまでに必要な経験値：<b id="needExpOut"></b></p>
+      <div id="progressRow"><p>次のランクまでの進捗：<b id="progressOut"></b></p><progress id="rankProgress" max="5233779" value="0"></progress></div>
+      <p id="finishNote" class="hint"></p>
+    </div>
+  </div>
+</div>
+<script>
+const NEED_EXP_PER_RANK = 5233779;
+const RECOVER_AMOUNT = 500;
+const STAMINA_CAP = 999;
+const GOAL_RANK_MAX = 5000;
+const QUESTS = [
+  {group:'従来のクエスト',name:'エコロ',cost:12,exp:33480},
+  {group:'従来のクエスト',name:'レガムント',cost:15,exp:38480},
+  {group:'従来のクエスト',name:'経験値2倍 エコロ',cost:12,exp:66960},
+  {group:'従来のクエスト',name:'経験値2倍 レガムント',cost:15,exp:76960},
+  {group:'新エコロ',name:'新エコロ',cost:24,exp:33480},
+  {group:'新エコロ',name:'新エコロ2',cost:24,exp:66960},
+  {group:'新エコロ',name:'新エコロ2.4',cost:24,exp:80352},
+  {group:'新レガムント',name:'新レガムント',cost:30,exp:38480},
+  {group:'新レガムント',name:'新レガムント2',cost:30,exp:76960},
+  {group:'新レガムント',name:'新レガムント2.4',cost:30,exp:92352},
+  {group:'3章',name:'3章',cost:16,exp:10240},
+  {group:'3章',name:'3章2',cost:16,exp:20480},
+  {group:'3章',name:'3章2.4',cost:16,exp:24576}
+];
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString('ja-JP');
+function toInt(v){return v.trim()!=='' && Number.isSafeInteger(Number(v)) ? Number(v) : NaN;}
+
+// ランク単位で周回をまとめ、1周ずつの計算と同じ結果を高速に求める。
+function simulate({rank,needExp,stamina,goal,stoneLimit,quest}){
+  let stones=0, runs=0;
+  const initialRank=rank;
+  while(rank<goal){
+    const requiredRuns=Math.max(0,Math.ceil(needExp/quest.exp));
+    const requiredCost=requiredRuns*quest.cost;
+    const requiredStones=Math.max(0,Math.ceil((requiredCost-stamina)/RECOVER_AMOUNT));
+    const left=stoneLimit-stones;
+    // 次のランクに届かない場合も、残りの石とスタミナで可能な限り周回。
+    const count=requiredStones<=left ? requiredRuns : Math.min(requiredRuns,Math.floor((stamina+left*RECOVER_AMOUNT)/quest.cost));
+    const cost=count*quest.cost;
+    const used=Math.max(0,Math.ceil((cost-stamina)/RECOVER_AMOUNT));
+    stones+=used;
+    stamina+=used*RECOVER_AMOUNT-cost;
+    runs+=count;
+    needExp-=count*quest.exp;
+    if(needExp>0) break;
+    rank++;
+    needExp+=NEED_EXP_PER_RANK;
+    stamina=Math.min(STAMINA_CAP,stamina+RECOVER_AMOUNT);
+  }
+  return {rank,rankUp:rank-initialRank,needExp:rank===GOAL_RANK_MAX?0:needExp,stamina,stones,runs,left:stoneLimit-stones};
+}
+
+let mode='target';
+let previousNeedExp=$('needExp').value;
+function clearResult(){ $('result').hidden=true; $('warn').textContent=''; }
+function syncNeedExp(){
+  const max=toInt($('nowRank').value)>=GOAL_RANK_MAX;
+  if(max){if(!$('needExp').disabled)previousNeedExp=$('needExp').value;$('needExp').value='0';}
+  else if($('needExp').disabled){$('needExp').value=previousNeedExp;}
+  $('needExp').disabled=max;
+}
+function setMode(next){
+  mode=next;
+  const budget=mode==='budget';
+  $('targetMode').setAttribute('aria-pressed',String(!budget));
+  $('budgetMode').setAttribute('aria-pressed',String(budget));
+  $('goalField').hidden=budget;
+  $('budgetField').hidden=!budget;
+  $('calcBtn').textContent=budget?'到達可能なランクを計算する':'必要な魔導石を計算する';
+  clearResult();
+}
+let group;
+for(const [i,q] of QUESTS.entries()){
+  if(!group || group.label!==q.group){group=document.createElement('optgroup');group.label=q.group;$('whichQuest').append(group);}
+  const option=document.createElement('option');option.value=String(i);option.textContent=`${q.name}（やる気${q.cost} / 経験値${fmt(q.exp)}）`;group.append(option);
+}
+$('targetMode').addEventListener('click',()=>setMode('target'));
+$('budgetMode').addEventListener('click',()=>setMode('budget'));
+$('nowRank').addEventListener('input',syncNeedExp);
+for(const id of ['nowRank','goalRank','ownedStones','needExp','nowStamina','whichQuest'])$(id).addEventListener('input',clearResult);
+syncNeedExp();
+$('calcBtn').addEventListener('click',()=>{
+  clearResult();
+  const budget=mode==='budget';
+  const rank=toInt($('nowRank').value);
+  const goal=budget?GOAL_RANK_MAX:toInt($('goalRank').value);
+  const needExp=toInt($('needExp').value);
+  const stamina=toInt($('nowStamina').value);
+  const stoneLimit=budget?toInt($('ownedStones').value):Infinity;
+  const quest=QUESTS[toInt($('whichQuest').value)];
+  const warn=message=>{$('warn').textContent=message;};
+  if(!Number.isSafeInteger(rank)||rank<2500||rank>GOAL_RANK_MAX)return warn('現在のランクは2500〜5000で入力してください。');
+  if(!Number.isSafeInteger(goal)||goal<rank||goal>GOAL_RANK_MAX)return warn('目標ランクは現在ランク以上、5000以下で入力してください。');
+  if(!Number.isSafeInteger(needExp)||needExp<0||needExp>NEED_EXP_PER_RANK)return warn('必要経験値は0〜5,233,779で入力してください。');
+  if(!Number.isSafeInteger(stamina)||stamina<0||stamina>STAMINA_CAP)return warn('現在のスタミナは0〜999で入力してください。');
+  if(budget&&(!Number.isSafeInteger(stoneLimit)||stoneLimit<0))return warn('所持魔導石は0以上の整数で入力してください。');
+  if(!quest)return warn('クエストを正しく選択してください。');
+  const r=simulate({rank,needExp,stamina,goal,stoneLimit,quest});
+  $('rankOut').textContent=fmt(r.rank);
+  $('rankUpOut').textContent='+'+fmt(r.rankUp);
+  $('stoneLabel').textContent=budget?'使用した魔導石：':'必要な石の数：';
+  $('stoneOut').textContent=fmt(r.stones)+' 個';
+  $('leftRow').hidden=!budget;
+  $('leftOut').textContent=budget?fmt(r.left)+' 個':'';
+  $('questOut').textContent=fmt(r.runs)+' 回';
+  $('staminaOut').textContent=fmt(r.stamina);
+  $('needExpOut').textContent=fmt(r.needExp);
+  $('progressRow').hidden=r.rank===GOAL_RANK_MAX;
+  const progress=NEED_EXP_PER_RANK-r.needExp;
+  $('rankProgress').value=progress;
+  $('progressOut').textContent=(progress/NEED_EXP_PER_RANK*100).toFixed(2)+'%';
+  $('finishNote').textContent=r.rank===GOAL_RANK_MAX?'ランク上限5000に到達しました。':budget?'所持魔導石とスタミナで周回できるところまで計算しました。':'目標ランクに到達しました。';
+  $('result').hidden=false;
+});
+</script>
+<div class="pq-shell"><h2>ランク上げ計算の使い方</h2><p>必要経験値が固定のUR2500以降を対象に、UR5000までの周回を試算します。目標ランクから計算するモードでは、現在のランク、残り経験値、やる気、クエスト、目標ランクを入力します。所持魔導石モードでは目標の代わりに石の個数を入力します。</p><h3>計算の前提</h3><p>1ランクにつき5,233,779経験値、やる気の上限999、石とランクアップの回復は各500。余剰経験値は次のランクに持ち越します。石は周回に必要なやる気が不足した時点で使用します。自然回復や無料回復などは含めません。UR2500未満にこの固定経験値モデルは使えません。</p><p><a href="../../guide/rank.html">クエスト13種類の経験値効率と比較例を見る</a></p><p class="pq-small"><a href="https://arukan-1216.github.io/rankishiikutuyanen/" target="_blank" rel="noopener">旧ツールを開く</a>（移行前のURL）</p></div><div class="pq-shell"><div class="pq-links"><a href="../../index.html">ホーム</a><a href="../../about.html">運営者情報</a><a href="../../contact.html">お問い合わせ</a><a href="../../privacy.html">プライバシーポリシー</a></div><p class="pq-small">非公式ファンサイト。ゲーム名称・画像等の権利は各権利者に帰属します。</p></div></body>
+</html>

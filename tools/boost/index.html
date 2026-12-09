@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ブーストエリア確認ツール</title>
+
+<style>
+  body {
+    font-family: sans-serif;
+    padding: 20px;
+    background: #f7f7f7;
+    margin: 0;
+  }
+
+  h2, h3 {
+    margin-bottom: 10px;
+  }
+
+  .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 15px;
+  }
+
+  .page-header h2 {
+    margin: 0;
+  }
+
+  .site-link-button {
+    display: inline-block;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 6px;
+    background: #4c7cff;
+    color: #fff;
+    font-size: 14px;
+    font-weight: bold;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .site-link-button:hover {
+    background: #365fd1;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 15px;
+    background: #fff;
+    padding: 10px;
+    border-radius: 8px;
+    box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
+  }
+
+  .character-select {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(8, 40px);
+    grid-template-rows: repeat(6, 40px);
+    gap: 2px;
+    margin-bottom: 15px;
+  }
+
+  .cell {
+    width: 40px;
+    height: 40px;
+    border: 2px solid #ccc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    border-radius: 4px;
+  }
+
+  .overlap {
+    color: #000;
+    font-weight: bold;
+  }
+
+  .stats {
+    margin-bottom: 10px;
+    font-weight: bold;
+  }
+
+  .history {
+    background: #fff;
+    padding: 10px;
+    border-radius: 8px;
+    box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
+  }
+
+  .history button {
+    margin-left: 5px;
+  }
+
+  ul {
+    list-style: none;
+    padding: 0;
+  }
+
+  li {
+    margin-bottom: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #f0f0f0;
+    padding: 5px 10px;
+    border-radius: 4px;
+  }
+
+  @media (max-width: 600px) {
+    body {
+      padding: 10px;
+    }
+
+    .page-header {
+      align-items: flex-start;
+    }
+
+    .site-link-button {
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+
+    .grid {
+      grid-template-columns: repeat(8, min(36px, calc((100vw - 36px) / 8)));
+      grid-template-rows: repeat(6, min(36px, calc((100vw - 36px) / 8)));
+    }
+
+    .cell {
+      width: min(36px, calc((100vw - 36px) / 8)); box-sizing:border-box;
+      height: min(36px, calc((100vw - 36px) / 8));
+    }
+  }
+</style>
+<!-- pq-unified --><link rel="stylesheet" href="../../assets/tool-shell.css"><link rel="canonical" href="https://arukan-1216.github.io/tools/boost/"><meta name="description" content="ブーストエリア持ちのカードを組み合わせ、エリアの重なりを可視化。"><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3572442351605406" crossorigin="anonymous"></script></head>
+
+<body><div class="pq-shell"><div class="pq-links"><a class="pq-brand" href="../../index.html">ぷよクエ支援ツール</a><a href="../../tools/rank/index.html">ランク上げ計算</a><a href="../../tools/boost/index.html" aria-current="page">ブースト効率計算</a><a href="../../tools/charge/index.html">課金効率比較</a><a href="../../tools/support/index.html">応援デッキ参照</a><a href="../../tools/damage/index.html">ダメージ計算</a></div></div>
+
+<div class="page-header">
+  <h2>ブーストエリア確認ツール</h2>
+
+  <a
+    class="site-link-button"
+    href="https://puyo-boost.netlify.app"
+  >
+    ブーストエリア検索サイトへ
+  </a>
+</div>
+
+<div class="stats">
+  <span id="total">ブーストエリア: 0</span>
+  |
+  <span id="overlapCount">重なり: 0</span>
+
+  <button id="saveHistoryBtn">履歴を保存</button>
+  <button id="clearHistoryBtn">履歴をクリア</button>
+</div>
+
+<div class="controls" id="controls"></div>
+
+<div class="grid" id="grid"></div>
+
+<div class="history">
+  <h3>履歴</h3>
+  <ul id="historyList"></ul>
+</div>
+
+<script>
+const characters = {
+  "ルルー": {
+    color: "#FFCCCC",
+    positions: [[2,0],[2,1],[1,1],[1,2],[1,3],[0,3],[0,4]]
+  },
+
+  "アルル": {
+    color: "#CCCCFF",
+    positions: [[4,0],[3,1],[3,2],[3,3],[4,2],[4,3],[4,4]]
+  },
+
+  "ドラコ": {
+    color: "#CCFFCC",
+    positions: [[5,0],[5,1],[6,1],[6,2],[6,3],[7,3],[7,4]]
+  },
+
+  "ウィッチ": {
+    color: "#FFFFCC",
+    positions: [[0,0],[1,0],[0,1],[0,2],[2,2],[2,3],[1,4]]
+  },
+
+  "シェゾ": {
+    color: "#E0CCFF",
+    positions: [[6,0],[7,0],[7,1],[7,2],[5,2],[5,3],[6,4]]
+  },
+
+  "りんご": {
+    color: "#FFCCE5",
+    positions: [[5,0],[6,0],[6,1],[6,2],[5,2],[6,3],[5,4]]
+  },
+
+  "まぐろ": {
+    color: "#CCE5FF",
+    positions: [[1,0],[2,0],[1,1],[1,2],[2,2],[1,3],[0,4]]
+  },
+
+  "りすクマ先輩": {
+    color: "#E5CC99",
+    positions: [[3,0],[4,0],[3,2],[4,2],[3,3],[3,4],[2,3]]
+  },
+
+  "ラフィーナ": {
+    color: "#D1CF36",
+    positions: [[6,0],[6,1],[7,1],[5,2],[5,3],[7,3],[6,4]]
+  },
+
+  "クルーク": {
+    color: "#BF36D1",
+    positions: [[1,0],[0,1],[1,1],[2,2],[0,3],[2,3],[1,4]]
+  },
+
+  "ハーピー": {
+    color: "#FF9999",
+    positions: [[0,0],[1,0],[0,1],[0,2],[2,2],[2,3],[2,4]]
+  },
+
+  "セリリ": {
+    color: "#99FF99",
+    positions: [[4,0],[3,1],[3,2],[4,2],[3,3],[3,4],[5,4]]
+  },
+
+  "アミティ": {
+    color: "#F59790",
+    positions: [[3,0],[4,1],[3,2],[4,2],[3,3],[4,3],[3,4]]
+  },
+
+  "シグ": {
+    color: "#90B7F5",
+    positions: [[5,0],[7,0],[5,1],[6,2],[7,2],[6,3],[5,4]]
+  },
+
+  "リデル": {
+    color: "#90F5BE",
+    positions: [[0,0],[2,0],[2,1],[0,2],[1,2],[1,3],[2,4]]
+  },
+
+  "天海春香": {
+    color: "#f07769",
+    positions: [[1,0],[3,1],[7,1],[2,2],[6,2],[6,3],[1,4],[4,4]]
+  },
+
+  "如月千早": {
+    color: "#7d83f5",
+    positions: [[4,0],[7,0],[1,1],[3,2],[7,2],[2,3],[0,4],[6,4]]
+  },
+
+  "星井美希": {
+    color: "#e5f57d",
+    positions: [[5,1],[3,0],[6,0],[1,2],[4,2],[3,3],[2,4],[7,4]]
+  },
+
+  "レムレス": {
+    color: "#0ff702",
+    positions: [[6,0],[7,0],[5,3],[5,2],[6,2],[6,4],[6,1]]
+  },
+
+  "フェーリ": {
+    color: "#9102f7",
+    positions: [[2,0],[2,1],[3,1],[4,2],[3,3],[4,3],[2,4]]
+  },
+
+  "ラフィソル": {
+    color: "#c952de",
+    positions: [[4,0],[5,1],[6,1],[3,2],[6,2],[6,3],[5,4]]
+  },
+
+  "アリィ": {
+    color: "#ace87d",
+    positions: [[3,0],[5,0],[4,1],[7,1],[7,2],[4,3],[4,4]]
+  },
+
+  "アコール先生": {
+    color: "#31dbeb",
+    positions: [[0,0],[3,0],[2,1],[0,2],[1,2],[1,3],[3,4]]
+  },
+
+  "サタン": {
+    color: "#82ed8f",
+    positions: [[6,0],[7,0],[7,1],[6,3],[5,2],[7,2],[7,4]]
+  },
+
+  "エコロ": {
+    color: "#ced10f",
+    positions: [[2,0],[4,0],[3,1],[5,1],[4,2],[3,3],[4,4]]
+  },
+
+  "なつあつめのウィッチ": {
+    color: "#a6a258",
+    positions: [[2,0],[3,0],[5,0],[1,1],[3,1],[4,1],[1,2],[0,3],[4,3]]
+  },
+
+  "モーリス": {
+    color: "#346c91",
+    positions: [[5,0],[6,0],[7,1],[6,2],[7,2],[7,3],[6,4]]
+  },
+
+  "ロコ": {
+    color: "#e8c605",
+    positions: [[0,0],[1,1],[3,1],[3,2],[1,3],[2,3],[0,4]]
+  },
+
+  "ニナ": {
+    color: "#4fe075",
+    positions: [[1,0],[2,0],[0,1],[0,2],[1,2],[0,3],[2,4]]
+  },
+
+  "ルクス": {
+    color: "#7c1e9e",
+    positions: [[7,0],[4,1],[6,1],[4,2],[5,3],[6,3],[7,4]]
+  }
+};
+
+const controlsDiv = document.getElementById("controls");
+const gridDiv = document.getElementById("grid");
+const totalSpan = document.getElementById("total");
+const overlapSpan = document.getElementById("overlapCount");
+const historyList = document.getElementById("historyList");
+const saveHistoryBtn = document.getElementById("saveHistoryBtn");
+const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+
+// キャラクター枠を6つ生成
+for (let i = 1; i <= 6; i++) {
+  const div = document.createElement("div");
+  div.className = "character-select";
+
+  div.innerHTML = `
+    <label for="character${i}">キャラクター枠${i}:</label>
+
+    <select class="selection" id="character${i}">
+      <option value="なし" selected>なし</option>
+
+      ${Object.keys(characters)
+        .map(characterName => {
+          return `
+            <option value="${characterName}">
+              ${characterName}
+            </option>
+          `;
+        })
+        .join("")}
+    </select>
+  `;
+
+  controlsDiv.appendChild(div);
+}
+
+// グリッドを生成
+for (let y = 5; y >= 0; y--) {
+  for (let x = 0; x < 8; x++) {
+    const cell = document.createElement("div");
+
+    cell.className = "cell";
+    cell.dataset.x = x;
+    cell.dataset.y = y;
+
+    gridDiv.appendChild(cell);
+  }
+}
+
+const selections = document.querySelectorAll(".selection");
+
+function updateGrid() {
+  const occupied = {};
+
+  document.querySelectorAll(".cell").forEach(cell => {
+    cell.style.backgroundColor = "";
+    cell.textContent = "";
+    cell.classList.remove("overlap");
+  });
+
+  selections.forEach(select => {
+    const characterName = select.value;
+    const character = characters[characterName];
+
+    if (characterName === "なし" || !character) {
+      return;
+    }
+
+    character.positions.forEach(([x, y]) => {
+      const key = `${x},${y}`;
+
+      if (!occupied[key]) {
+        occupied[key] = {
+          count: 0,
+          colors: []
+        };
+      }
+
+      occupied[key].count++;
+      occupied[key].colors.push(character.color);
+
+      const cell = document.querySelector(
+        `.cell[data-x="${x}"][data-y="${y}"]`
+      );
+
+      if (cell) {
+        cell.style.backgroundColor = character.color;
+      }
+    });
+  });
+
+  const totalBoost = Object.keys(occupied).length;
+
+  const overlap = Object.values(occupied).filter(position => {
+    return position.count > 1;
+  }).length;
+
+  Object.entries(occupied).forEach(([key, position]) => {
+    if (position.count <= 1) {
+      return;
+    }
+
+    const [x, y] = key.split(",").map(Number);
+
+    const cell = document.querySelector(
+      `.cell[data-x="${x}"][data-y="${y}"]`
+    );
+
+    if (cell) {
+      cell.classList.add("overlap");
+      cell.textContent = position.count;
+    }
+  });
+
+  totalSpan.textContent = `ブーストエリア: ${totalBoost}`;
+  overlapSpan.textContent = `重なり: ${overlap}`;
+}
+
+function loadCharactersFromURL() {
+  const params = new URLSearchParams(window.location.search);
+
+  selections.forEach((select, index) => {
+    const parameterName = `c${index + 1}`;
+    const characterName = params.get(parameterName);
+
+    if (!characterName) {
+      return;
+    }
+
+    if (characterName === "なし") {
+      select.value = "なし";
+      return;
+    }
+
+    if (characters[characterName]) {
+      select.value = characterName;
+    } else {
+      console.warn(
+        `${parameterName}に存在しないキャラクターが指定されています:`,
+        characterName
+      );
+    }
+  });
+
+  updateGrid();
+}
+
+function saveHistory() {
+  const vals = Array.from(selections).map(select => select.value);
+  const occupied = {};
+
+  selections.forEach(select => {
+    const characterName = select.value;
+    const character = characters[characterName];
+
+    if (characterName === "なし" || !character) {
+      return;
+    }
+
+    character.positions.forEach(([x, y]) => {
+      const key = `${x},${y}`;
+
+      if (!occupied[key]) {
+        occupied[key] = 0;
+      }
+
+      occupied[key]++;
+    });
+  });
+
+  const totalBoost = Object.keys(occupied).length;
+  const overlap = Object.values(occupied).filter(count => count > 1).length;
+
+  let history;
+
+  try {
+    history = JSON.parse(
+      localStorage.getItem("boostHistory") || "[]"
+    );
+
+    if (!Array.isArray(history)) {
+      history = [];
+    }
+  } catch (error) {
+    history = [];
+  }
+
+  history.unshift({
+    vals,
+    totalBoost,
+    overlap
+  });
+
+  if (history.length > 10) {
+    history = history.slice(0, 10);
+  }
+
+  localStorage.setItem(
+    "boostHistory",
+    JSON.stringify(history)
+  );
+
+  renderHistory();
+}
+
+function renderHistory() {
+  let history;
+
+  try {
+    history = JSON.parse(
+      localStorage.getItem("boostHistory") || "[]"
+    );
+
+    if (!Array.isArray(history)) {
+      history = [];
+    }
+  } catch (error) {
+    history = [];
+  }
+
+  historyList.innerHTML = "";
+
+  history.forEach(historyItem => {
+    const li = document.createElement("li");
+    const historyText = document.createElement("span");
+    const restoreBtn = document.createElement("button");
+
+    historyText.textContent =
+      `${historyItem.vals.join(" | ")} ` +
+      `(ブーストエリア:${historyItem.totalBoost}, ` +
+      `重なり:${historyItem.overlap})`;
+
+    restoreBtn.textContent = "復元";
+
+    restoreBtn.addEventListener("click", () => {
+      selections.forEach((select, index) => {
+        const characterName = historyItem.vals[index];
+
+        if (
+          characterName === "なし" ||
+          characters[characterName]
+        ) {
+          select.value = characterName;
+        } else {
+          select.value = "なし";
+        }
+      });
+
+      updateGrid();
+    });
+
+    li.appendChild(historyText);
+    li.appendChild(restoreBtn);
+    historyList.appendChild(li);
+  });
+}
+
+function clearHistory() {
+  localStorage.removeItem("boostHistory");
+  renderHistory();
+}
+
+// イベント
+selections.forEach(select => {
+  select.addEventListener("change", updateGrid);
+});
+
+saveHistoryBtn.addEventListener("click", saveHistory);
+clearHistoryBtn.addEventListener("click", clearHistory);
+
+// 初回表示
+loadCharactersFromURL();
+renderHistory();
+</script>
+
+<div class="pq-shell"><h2>使い方と計算方法</h2><p>6つのキャラクター枠から、ブーストエリアを持つカードを選択します。盤面は横8×縦6マスです。選んだキャラクターの登録座標を重ね合わせ、色と数字で配置を確認できます。</p><h3>「ブーストエリア」と「重なり」の違い</h3><p>ブーストエリアは1枚以上のカードが対象にしているマスの総数、重なりは2枚以上が対象にしているマスの数です。同じ場所が3枚で重なっても、重なりの集計では1マスとして数えます。</p><p>例えば7マスのカード2枚で3マスが重なると、対象範囲は7＋7−3＝11マス、重なりは3マスになります。広い範囲を使いたい場合と、特定のマスに効果を集中させたい場合では、見るべき数値が異なります。</p><h3>履歴の使い方</h3><p>「履歴を保存」で選択した組み合わせを端末内に保存できます（最大10件）。履歴から呼び出して比較できます。ブーストエリアの重なりだけで実際の火力は決まらないため、<a href="../damage/index.html">ダメージ計算</a>もあわせて使ってください。</p><p class="pq-small"><a href="https://arukan-1216.github.io/bost1/" target="_blank" rel="noopener">旧ツールを開く</a>（移行前のURL）</p></div><div class="pq-shell"><div class="pq-links"><a href="../../index.html">ホーム</a><a href="../../about.html">運営者情報</a><a href="../../contact.html">お問い合わせ</a><a href="../../privacy.html">プライバシーポリシー</a></div><p class="pq-small">非公式ファンサイト。ゲーム名称・画像等の権利は各権利者に帰属します。</p></div></body>
+</html>
