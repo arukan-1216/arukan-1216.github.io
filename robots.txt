@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://arukan-1216.github.io/sitemap.xml
